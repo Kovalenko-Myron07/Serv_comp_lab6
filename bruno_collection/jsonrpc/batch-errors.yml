@@ -1,0 +1,32 @@
+info:
+  name: "Batch - errors"
+  type: http
+  seq: 4
+http:
+  method: POST
+  url: "{{expenseServiceUrl}}/rpc"
+  headers:
+    - name: "Content-Type"
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      [
+        {"jsonrpc": "2.0", "method": "create_record", "params": {"category_id": {{categoryId}}, "amount": -5}, "id": 1},
+        {"jsonrpc": "2.0", "method": "create_record", "params": {"category_id": {{categoryId}}, "amount": 1000000}, "id": 2},
+        {"jsonrpc": "2.0", "method": "get_record", "params": {"record_id": 999999}, "id": 3},
+        {"jsonrpc": "2.0", "method": "unknown_method", "id": 4},
+        {"jsonrpc": "1.0", "method": "list_categories", "id": 5}
+      ]
+  auth:
+    type: bearer
+    token: "{{userToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+settings:
+  encodeUrl: true
+docs: |-
+  Expected errors: -32602 invalid params, -32010 insufficient funds, -32004 not found, -32601 method not found, -32600 invalid request.

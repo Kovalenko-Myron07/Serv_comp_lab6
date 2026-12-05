@@ -1,0 +1,6 @@
+opencollection: 1.0.0
+info:
+  name: "Expense Tracker - microservices"
+docs: |-
+  User Service (REST + gRPC AuthService) and Expense Service (REST + JSON-RPC 2.0).
+  Run the folders in order with the `local` environment. gRPC requests need the gRPC beta feature enabled in Bruno; the server has reflection enabled.

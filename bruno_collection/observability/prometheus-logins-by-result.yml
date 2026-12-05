@@ -1,0 +1,19 @@
+info:
+  name: "Prometheus - logins by result"
+  type: http
+  seq: 6
+http:
+  method: GET
+  url: "{{prometheusUrl}}/api/v1/query?query=sum by (result) (user_logins_total)"
+  params:
+    - name: query
+      value: "sum by (result) (user_logins_total)"
+      type: query
+  auth: none
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+settings:
+  encodeUrl: true

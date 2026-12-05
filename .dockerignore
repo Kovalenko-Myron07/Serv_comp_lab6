@@ -1,0 +1,15 @@
+# Build context is the repository root; only proto/ and services/*/ are copied
+.git
+.github
+**/.venv
+**/venv
+**/__pycache__
+**/*.pyc
+**/.ruff_cache
+**/.pytest_cache
+**/tests
+**/generated
+bruno_collection
+*.md
+.env
+.env.example

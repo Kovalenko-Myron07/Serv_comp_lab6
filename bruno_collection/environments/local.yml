@@ -1,0 +1,19 @@
+variables:
+  - name: userServiceUrl
+    value: "http://localhost:8081"
+  - name: expenseServiceUrl
+    value: "http://localhost:8080"
+  - name: grpcUrl
+    value: "grpc://localhost:50051"
+  - name: adminName
+    value: "admin"
+  - name: adminPassword
+    value: "admin12345"
+  - name: jaegerUrl
+    value: "http://localhost:16686"
+  - name: prometheusUrl
+    value: "http://localhost:9090"
+  - name: grafanaUrl
+    value: "http://localhost:3000"
+  - name: collectorHealthUrl
+    value: "http://localhost:13133"

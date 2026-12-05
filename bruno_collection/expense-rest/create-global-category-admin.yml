@@ -1,0 +1,33 @@
+info:
+  name: "Create global category (admin)"
+  type: http
+  seq: 2
+http:
+  method: POST
+  url: "{{expenseServiceUrl}}/category/global"
+  headers:
+    - name: "Content-Type"
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "{{globalCategoryName}}"
+      }
+  auth:
+    type: bearer
+    token: "{{adminToken}}"
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("globalCategoryName", "Транспорт " + Date.now());
+    - type: after-response
+      code: |-
+        bru.setVar("globalCategoryId", res.body.id);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "201"
+settings:
+  encodeUrl: true

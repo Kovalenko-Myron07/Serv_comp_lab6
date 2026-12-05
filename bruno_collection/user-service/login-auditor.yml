@@ -1,0 +1,29 @@
+info:
+  name: "Login auditor"
+  type: http
+  seq: 7
+http:
+  method: POST
+  url: "{{userServiceUrl}}/login"
+  headers:
+    - name: "Content-Type"
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "{{auditorName}}",
+        "password": "Auditor-pass-123"
+      }
+  auth: none
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("auditorToken", res.body.access_token);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+settings:
+  encodeUrl: true

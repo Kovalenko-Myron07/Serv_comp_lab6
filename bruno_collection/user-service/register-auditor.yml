@@ -1,0 +1,32 @@
+info:
+  name: "Register auditor"
+  type: http
+  seq: 5
+http:
+  method: POST
+  url: "{{userServiceUrl}}/register"
+  headers:
+    - name: "Content-Type"
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "{{auditorName}}",
+        "password": "Auditor-pass-123"
+      }
+  auth: none
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("auditorName", "auditor_" + Date.now());
+    - type: after-response
+      code: |-
+        bru.setVar("auditorId", res.body.id);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "201"
+settings:
+  encodeUrl: true

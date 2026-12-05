@@ -1,0 +1,15 @@
+info:
+  name: "OTel Collector health"
+  type: http
+  seq: 1
+http:
+  method: GET
+  url: "{{collectorHealthUrl}}/"
+  auth: none
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+settings:
+  encodeUrl: true

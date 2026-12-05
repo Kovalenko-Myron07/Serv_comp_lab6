@@ -1,0 +1,19 @@
+info:
+  name: "Prometheus - expense amount p95"
+  type: http
+  seq: 5
+http:
+  method: GET
+  url: "{{prometheusUrl}}/api/v1/query?query=histogram_quantile(0.95, sum by (le) (rate(expense_record_amount_bucket[5m])))"
+  params:
+    - name: query
+      value: "histogram_quantile(0.95, sum by (le) (rate(expense_record_amount_bucket[5m])))"
+      type: query
+  auth: none
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+settings:
+  encodeUrl: true

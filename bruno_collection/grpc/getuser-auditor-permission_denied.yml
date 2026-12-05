@@ -1,0 +1,18 @@
+info:
+  name: "GetUser - auditor (PERMISSION_DENIED)"
+  type: grpc
+  seq: 5
+grpc:
+  url: "{{grpcUrl}}"
+  method: "/auth.AuthService/GetUser"
+  methodType: unary
+  message: |-
+    {
+      "user_id": "{{userId}}"
+    }
+  metadata:
+    - name: "authorization"
+      value: "Bearer {{auditorToken}}"
+  auth: none
+docs: |-
+  Expected status: PERMISSION_DENIED (7) - rejected by the interceptor.

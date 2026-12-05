@@ -1,0 +1,26 @@
+info:
+  name: "Admin gives auditor role"
+  type: http
+  seq: 6
+http:
+  method: PATCH
+  url: "{{userServiceUrl}}/user/{{auditorId}}/role"
+  headers:
+    - name: "Content-Type"
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      {
+        "role": "auditor"
+      }
+  auth:
+    type: bearer
+    token: "{{adminToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+settings:
+  encodeUrl: true

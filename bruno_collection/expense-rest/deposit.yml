@@ -1,0 +1,26 @@
+info:
+  name: "Deposit"
+  type: http
+  seq: 5
+http:
+  method: POST
+  url: "{{expenseServiceUrl}}/account/{{accountId}}/deposit"
+  headers:
+    - name: "Content-Type"
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      {
+        "amount": 1000
+      }
+  auth:
+    type: bearer
+    token: "{{userToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+settings:
+  encodeUrl: true

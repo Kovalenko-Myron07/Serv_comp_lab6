@@ -1,0 +1,13 @@
+apiVersion: 1
+
+providers:
+  - name: 'Default Dashboards'
+    orgId: 1
+    folder: ''
+    type: file
+    disableDeletion: false
+    editable: true
+    updateIntervalSeconds: 30
+    options:
+      # JSON dashboards are mounted here from monitoring/grafana/dashboards
+      path: /etc/grafana/provisioning/dashboards/json_dashboards

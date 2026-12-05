@@ -1,0 +1,30 @@
+info:
+  name: "Create account"
+  type: http
+  seq: 4
+http:
+  method: POST
+  url: "{{expenseServiceUrl}}/account"
+  headers:
+    - name: "Content-Type"
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      {}
+  auth:
+    type: bearer
+    token: "{{userToken}}"
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("accountId", res.body.id);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "201"
+settings:
+  encodeUrl: true
+docs: |-
+  Calls gRPC GetUser (token in metadata) to make sure the user exists.

@@ -1,0 +1,29 @@
+info:
+  name: "Batch - two create_record"
+  type: http
+  seq: 2
+http:
+  method: POST
+  url: "{{expenseServiceUrl}}/rpc"
+  headers:
+    - name: "Content-Type"
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      [
+        {"jsonrpc": "2.0", "method": "create_record", "params": {"category_id": {{categoryId}}, "amount": 100.0}, "id": 1},
+        {"jsonrpc": "2.0", "method": "create_record", "params": {"category_id": {{globalCategoryId}}, "amount": 45.5}, "id": 2}
+      ]
+  auth:
+    type: bearer
+    token: "{{userToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+settings:
+  encodeUrl: true
+docs: |-
+  Batch request from the assignment: an array of requests -> an array of responses.

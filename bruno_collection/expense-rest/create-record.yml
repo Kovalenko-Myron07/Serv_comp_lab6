@@ -1,0 +1,33 @@
+info:
+  name: "Create record"
+  type: http
+  seq: 6
+http:
+  method: POST
+  url: "{{expenseServiceUrl}}/record"
+  headers:
+    - name: "Content-Type"
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      {
+        "category_id": {{categoryId}},
+        "amount": 249.99
+      }
+  auth:
+    type: bearer
+    token: "{{userToken}}"
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("recordId", res.body.id);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "201"
+settings:
+  encodeUrl: true
+docs: |-
+  Expense Service -> gRPC ValidateToken + GetUser -> charge the account.

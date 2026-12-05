@@ -1,0 +1,15 @@
+info:
+  name: "GetUser - no metadata (UNAUTHENTICATED)"
+  type: grpc
+  seq: 4
+grpc:
+  url: "{{grpcUrl}}"
+  method: "/auth.AuthService/GetUser"
+  methodType: unary
+  message: |-
+    {
+      "user_id": "{{userId}}"
+    }
+  auth: none
+docs: |-
+  Expected status: UNAUTHENTICATED (16).

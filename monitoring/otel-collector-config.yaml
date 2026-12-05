@@ -1,0 +1,47 @@
+# OpenTelemetry Collector: single entry point for telemetry of both services.
+# Traces -> Jaeger (OTLP), metrics -> Prometheus (scrape endpoint :8889).
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 256
+  batch: {}
+
+exporters:
+  # The dedicated "jaeger" exporter was removed from the Collector (v0.85+);
+  # Jaeger accepts OTLP natively, so the standard OTLP exporter is used.
+  otlp/jaeger:
+    endpoint: jaeger:4317
+    tls:
+      insecure: true
+  prometheus:
+    endpoint: 0.0.0.0:8889
+    # service.name and other resource attributes become metric labels
+    # (service_name="expense-service")
+    resource_to_telemetry_conversion:
+      enabled: true
+  debug:
+    verbosity: basic
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlp/jaeger]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [prometheus]

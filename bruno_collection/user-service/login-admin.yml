@@ -1,0 +1,30 @@
+info:
+  name: "Login admin"
+  type: http
+  seq: 4
+http:
+  method: POST
+  url: "{{userServiceUrl}}/login"
+  headers:
+    - name: "Content-Type"
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "{{adminName}}",
+        "password": "{{adminPassword}}"
+      }
+  auth: none
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("adminToken", res.body.access_token);
+        bru.setVar("adminId", res.body.user.id);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+settings:
+  encodeUrl: true

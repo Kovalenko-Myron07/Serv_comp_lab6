@@ -1,0 +1,9 @@
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+# both services have a top-level package named "app"
+src = ["services/user_service", "services/expense_service"]
+extend-exclude = ["**/generated"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]

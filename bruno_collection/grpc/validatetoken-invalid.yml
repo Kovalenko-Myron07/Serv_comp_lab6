@@ -1,0 +1,15 @@
+info:
+  name: "ValidateToken - invalid"
+  type: grpc
+  seq: 2
+grpc:
+  url: "{{grpcUrl}}"
+  method: "/auth.AuthService/ValidateToken"
+  methodType: unary
+  message: |-
+    {
+      "token": "not-a-jwt"
+    }
+  auth: none
+docs: |-
+  Expected: is_valid = false.

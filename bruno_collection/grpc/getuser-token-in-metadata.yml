@@ -1,0 +1,18 @@
+info:
+  name: "GetUser - token in metadata"
+  type: grpc
+  seq: 3
+grpc:
+  url: "{{grpcUrl}}"
+  method: "/auth.AuthService/GetUser"
+  methodType: unary
+  message: |-
+    {
+      "user_id": "{{userId}}"
+    }
+  metadata:
+    - name: "authorization"
+      value: "Bearer {{userToken}}"
+  auth: none
+docs: |-
+  The RBAC interceptor checks the token from the `authorization` metadata.

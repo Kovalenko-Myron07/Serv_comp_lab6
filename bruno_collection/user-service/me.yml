@@ -1,0 +1,17 @@
+info:
+  name: "Me"
+  type: http
+  seq: 8
+http:
+  method: GET
+  url: "{{userServiceUrl}}/me"
+  auth:
+    type: bearer
+    token: "{{userToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+settings:
+  encodeUrl: true

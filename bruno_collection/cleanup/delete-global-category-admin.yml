@@ -1,0 +1,17 @@
+info:
+  name: "Delete global category (admin)"
+  type: http
+  seq: 2
+http:
+  method: DELETE
+  url: "{{expenseServiceUrl}}/category/{{globalCategoryId}}"
+  auth:
+    type: bearer
+    token: "{{adminToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "204"
+settings:
+  encodeUrl: true

@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.ruff_cache/
+.idea/
+.vscode/
+
+# gRPC stubs are generated from proto/ (scripts/gen_proto.sh)
+generated/

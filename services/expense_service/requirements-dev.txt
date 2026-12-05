@@ -1,0 +1,7 @@
+# Development / CI dependencies
+-r requirements.txt
+grpcio-tools==1.68.1
+ruff==0.16.9
+pytest==9.1.1
+pytest-freezer==0.4.8
+freezegun==1.5.1

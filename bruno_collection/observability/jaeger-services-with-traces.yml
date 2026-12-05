@@ -1,0 +1,17 @@
+info:
+  name: "Jaeger - services with traces"
+  type: http
+  seq: 2
+http:
+  method: GET
+  url: "{{jaegerUrl}}/api/services"
+  auth: none
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+settings:
+  encodeUrl: true
+docs: |-
+  Expected: expense-service and user-service in data.

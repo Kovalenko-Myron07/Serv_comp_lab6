@@ -1,0 +1,17 @@
+info:
+  name: "Delete record (admin)"
+  type: http
+  seq: 1
+http:
+  method: DELETE
+  url: "{{expenseServiceUrl}}/record/{{recordId}}"
+  auth:
+    type: bearer
+    token: "{{adminToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "204"
+settings:
+  encodeUrl: true

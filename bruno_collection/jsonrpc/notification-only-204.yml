@@ -1,0 +1,24 @@
+info:
+  name: "Notification only - 204"
+  type: http
+  seq: 6
+http:
+  method: POST
+  url: "{{expenseServiceUrl}}/rpc"
+  headers:
+    - name: "Content-Type"
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      {"jsonrpc": "2.0", "method": "list_categories"}
+  auth:
+    type: bearer
+    token: "{{userToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "204"
+settings:
+  encodeUrl: true

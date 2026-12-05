@@ -1,0 +1,32 @@
+info:
+  name: "Register user"
+  type: http
+  seq: 2
+http:
+  method: POST
+  url: "{{userServiceUrl}}/register"
+  headers:
+    - name: "Content-Type"
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "{{userName}}",
+        "password": "Myron-pass-123"
+      }
+  auth: none
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("userName", "myron_" + Date.now());
+    - type: after-response
+      code: |-
+        bru.setVar("userId", res.body.id);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "201"
+settings:
+  encodeUrl: true

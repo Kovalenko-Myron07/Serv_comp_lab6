@@ -1,0 +1,15 @@
+info:
+  name: "Without token - 401"
+  type: http
+  seq: 11
+http:
+  method: GET
+  url: "{{expenseServiceUrl}}/category"
+  auth: none
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "401"
+settings:
+  encodeUrl: true

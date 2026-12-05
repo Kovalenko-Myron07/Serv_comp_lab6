@@ -1,0 +1,15 @@
+info:
+  name: "ValidateToken"
+  type: grpc
+  seq: 1
+grpc:
+  url: "{{grpcUrl}}"
+  method: "/auth.AuthService/ValidateToken"
+  methodType: unary
+  message: |-
+    {
+      "token": "{{userToken}}"
+    }
+  auth: none
+docs: |-
+  Returns is_valid, user_id and roles of the token. Server reflection is enabled.

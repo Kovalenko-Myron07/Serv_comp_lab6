@@ -1,0 +1,29 @@
+info:
+  name: "Batch - with notification"
+  type: http
+  seq: 5
+http:
+  method: POST
+  url: "{{expenseServiceUrl}}/rpc"
+  headers:
+    - name: "Content-Type"
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      [
+        {"jsonrpc": "2.0", "method": "list_categories", "id": 1},
+        {"jsonrpc": "2.0", "method": "list_categories"}
+      ]
+  auth:
+    type: bearer
+    token: "{{userToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+settings:
+  encodeUrl: true
+docs: |-
+  The notification (no id) gets no response: the array has one element.

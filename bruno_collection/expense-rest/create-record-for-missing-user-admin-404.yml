@@ -1,0 +1,30 @@
+info:
+  name: "Create record for missing user (admin) - 404"
+  type: http
+  seq: 7
+http:
+  method: POST
+  url: "{{expenseServiceUrl}}/record"
+  headers:
+    - name: "Content-Type"
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      {
+        "user_id": 999999,
+        "category_id": {{globalCategoryId}},
+        "amount": 1
+      }
+  auth:
+    type: bearer
+    token: "{{adminToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "404"
+settings:
+  encodeUrl: true
+docs: |-
+  GetUser returns NOT_FOUND, the Expense Service answers 404.

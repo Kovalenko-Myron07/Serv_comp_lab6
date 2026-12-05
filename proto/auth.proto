@@ -1,0 +1,35 @@
+syntax = "proto3";
+
+package auth;
+
+// Internal API of the User Service. Called by the Expense Service over gRPC.
+service AuthService {
+  // Checks an access JWT and returns the user id and roles from it.
+  rpc ValidateToken (ValidateTokenRequest) returns (ValidateTokenResponse);
+
+  // Checks that a user exists and returns the user's roles.
+  // Protected by the RBAC interceptor: the caller's token must be passed
+  // in the gRPC metadata "authorization: Bearer <token>" and have the role
+  // "user" or "admin".
+  rpc GetUser (GetUserRequest) returns (GetUserResponse);
+}
+
+message ValidateTokenRequest {
+  string token = 1;
+}
+
+message ValidateTokenResponse {
+  bool is_valid = 1;
+  string user_id = 2;
+  repeated string roles = 3;
+}
+
+message GetUserRequest {
+  string user_id = 1;
+}
+
+message GetUserResponse {
+  string user_id = 1;
+  string name = 2;
+  repeated string roles = 3;
+}

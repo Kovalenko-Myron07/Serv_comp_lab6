@@ -1,0 +1,154 @@
+services:
+  # ---------- User Service: users, auth, JWT, gRPC AuthService ----------
+  user-db:
+    image: postgres:16-alpine
+    container_name: user-db
+    environment:
+      POSTGRES_DB: ${USER_DB_NAME:-users}
+      POSTGRES_USER: ${USER_DB_USER:-users}
+      POSTGRES_PASSWORD: ${USER_DB_PASSWORD:-users}
+    ports:
+      - "5433:5432"
+    volumes:
+      - user-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  user-service:
+    build:
+      context: .
+      dockerfile: services/user_service/Dockerfile
+    image: user-service:latest
+    container_name: user-service
+    ports:
+      - "8081:8080"   # REST: /register, /login, /users ...
+      - "50051:50051" # gRPC: auth.AuthService
+    environment:
+      DATABASE_URL: postgresql+psycopg://${USER_DB_USER:-users}:${USER_DB_PASSWORD:-users}@user-db:5432/${USER_DB_NAME:-users}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-local-dev-jwt-secret-change-me-0123456789}
+      JWT_ACCESS_TOKEN_MINUTES: ${JWT_ACCESS_TOKEN_MINUTES:-60}
+      ADMIN_NAME: ${ADMIN_NAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin12345}
+      GRPC_PORT: "50051"
+      OTEL_SERVICE_NAME: user-service
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    depends_on:
+      user-db:
+        condition: service_healthy
+      otel-collector:
+        condition: service_started
+    restart: unless-stopped
+
+  # ---------- Expense Service: categories, accounts, records, JSON-RPC ----------
+  expense-db:
+    image: postgres:16-alpine
+    container_name: expense-db
+    environment:
+      POSTGRES_DB: ${EXPENSE_DB_NAME:-expenses}
+      POSTGRES_USER: ${EXPENSE_DB_USER:-expenses}
+      POSTGRES_PASSWORD: ${EXPENSE_DB_PASSWORD:-expenses}
+    ports:
+      - "5434:5432"
+    volumes:
+      - expense-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  expense-service:
+    build:
+      context: .
+      dockerfile: services/expense_service/Dockerfile
+    image: expense-service:latest
+    container_name: expense-service
+    ports:
+      - "8080:8080"   # REST + POST /rpc (JSON-RPC 2.0)
+    environment:
+      DATABASE_URL: postgresql+psycopg://${EXPENSE_DB_USER:-expenses}:${EXPENSE_DB_PASSWORD:-expenses}@expense-db:5432/${EXPENSE_DB_NAME:-expenses}
+      USER_SERVICE_GRPC_TARGET: user-service:50051
+      OTEL_SERVICE_NAME: expense-service
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    depends_on:
+      otel-collector:
+        condition: service_started
+      expense-db:
+        condition: service_healthy
+      user-service:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ---------- Observability stack ----------
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.114.0
+    container_name: otel-collector
+    command: ["--config=/etc/otelcol-contrib/config.yaml"]
+    volumes:
+      - ./monitoring/otel-collector-config.yaml:/etc/otelcol-contrib/config.yaml:ro
+    ports:
+      - "4317:4317"   # OTLP gRPC
+      - "4318:4318"   # OTLP HTTP
+      - "8889:8889"   # metrics for Prometheus
+      - "13133:13133" # health check
+    depends_on:
+      - jaeger
+    restart: unless-stopped
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.63.0
+    container_name: jaeger
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "16686:16686" # Jaeger UI
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.retention.time=7d"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "9090:9090"
+    depends_on:
+      - otel-collector
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.3.1
+    container_name: grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      # dashboards can be viewed without logging in
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/provisioning/dashboards/json_dashboards/expense-tracker.json
+    ports:
+      - "3000:3000"
+    volumes:
+      # Grafana Provisioning: datasources + dashboard provider + JSON dashboards
+      - ./monitoring/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./monitoring/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards
+      - ./monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards/json_dashboards
+    depends_on:
+      - prometheus
+      - jaeger
+    restart: unless-stopped
+
+volumes:
+  user-pgdata:
+  expense-pgdata:
+  prometheus-data:

@@ -1,0 +1,18 @@
+info:
+  name: "GetUser - missing user (NOT_FOUND)"
+  type: grpc
+  seq: 6
+grpc:
+  url: "{{grpcUrl}}"
+  method: "/auth.AuthService/GetUser"
+  methodType: unary
+  message: |-
+    {
+      "user_id": "999999"
+    }
+  metadata:
+    - name: "authorization"
+      value: "Bearer {{adminToken}}"
+  auth: none
+docs: |-
+  Expected status: NOT_FOUND (5).

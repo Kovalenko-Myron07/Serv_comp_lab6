@@ -1,0 +1,27 @@
+info:
+  name: "Create record as auditor - 403"
+  type: http
+  seq: 8
+http:
+  method: POST
+  url: "{{expenseServiceUrl}}/record"
+  headers:
+    - name: "Content-Type"
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      {
+        "category_id": {{globalCategoryId}},
+        "amount": 1
+      }
+  auth:
+    type: bearer
+    token: "{{auditorToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "403"
+settings:
+  encodeUrl: true

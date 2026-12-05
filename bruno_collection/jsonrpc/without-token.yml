@@ -1,0 +1,24 @@
+info:
+  name: "Without token"
+  type: http
+  seq: 8
+http:
+  method: POST
+  url: "{{expenseServiceUrl}}/rpc"
+  headers:
+    - name: "Content-Type"
+      value: "application/json"
+  body:
+    type: json
+    data: |-
+      {"jsonrpc": "2.0", "method": "list_categories", "id": 1}
+  auth: none
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+settings:
+  encodeUrl: true
+docs: |-
+  Expected error code -32001 (unauthorized).

@@ -1,0 +1,155 @@
+name: Continuous Integration
+
+on:
+  push:
+    branches: ["main", "master"]
+  pull_request:
+    branches: ["main", "master"]
+
+jobs:
+  test:
+    name: Tests (${{ matrix.service }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [user_service, expense_service]
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: test_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/test_db
+      JWT_SECRET_KEY: test-ci-secret-key-for-github-actions-only
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: services/${{ matrix.service }}/requirements*.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r services/${{ matrix.service }}/requirements-dev.txt
+
+      - name: Generate gRPC stubs from proto/auth.proto
+        run: ./scripts/gen_proto.sh services/${{ matrix.service }}/generated
+
+      - name: Run Static Code Analysis (Linter)
+        run: ruff check services/${{ matrix.service }}
+
+      - name: Run Pytest Suite with PostgreSQL Service
+        working-directory: services/${{ matrix.service }}
+        run: pytest --maxfail=1 --disable-warnings -v
+
+      - name: Check migrations (upgrade -> downgrade -> upgrade)
+        working-directory: services/${{ matrix.service }}
+        run: |
+          flask --app app.wsgi db upgrade
+          flask --app app.wsgi db downgrade base
+          flask --app app.wsgi db upgrade
+
+  integration:
+    name: Docker Compose smoke test
+    runs-on: ubuntu-latest
+    needs: test
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Docker Compose Configuration
+        run: docker compose config --quiet
+
+      - name: Build and start the services
+        run: |
+          docker compose up -d --build
+          for i in $(seq 1 60); do
+            curl -fs http://localhost:8080/healthz/ready && break
+            sleep 2
+          done
+          curl -fsS http://localhost:8081/healthz/ready
+          curl -fsS http://localhost:8080/healthz/ready
+
+      - name: Smoke test REST, JSON-RPC and gRPC path
+        run: |
+          set -e
+          json() { python3 -c "import json,sys; print(json.load(sys.stdin)$1)"; }
+
+          curl -fsS -X POST http://localhost:8081/register \
+            -H "Content-Type: application/json" \
+            -d '{"name": "ci-user", "password": "ci-password-123"}'
+          TOKEN=$(curl -fsS -X POST http://localhost:8081/login \
+            -H "Content-Type: application/json" \
+            -d '{"name": "ci-user", "password": "ci-password-123"}' | json "['access_token']")
+          ADMIN=$(curl -fsS -X POST http://localhost:8081/login \
+            -H "Content-Type: application/json" \
+            -d '{"name": "admin", "password": "admin12345"}' | json "['access_token']")
+
+          # Expense Service validates the token through gRPC ValidateToken
+          CATEGORY=$(curl -fsS -X POST http://localhost:8080/category/global \
+            -H "Authorization: Bearer $ADMIN" -H "Content-Type: application/json" \
+            -d '{"name": "Food"}' | json "['id']")
+          # Creating an account calls gRPC GetUser with the token in metadata
+          ACCOUNT=$(curl -fsS -X POST http://localhost:8080/account \
+            -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+            -d '{}' | json "['id']")
+          curl -fsS -X POST http://localhost:8080/account/$ACCOUNT/deposit \
+            -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+            -d '{"amount": 500}'
+          curl -fsS -X POST http://localhost:8080/record \
+            -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+            -d "{\"category_id\": $CATEGORY, \"amount\": 100}"
+
+          # JSON-RPC 2.0 batch
+          curl -fsS -X POST http://localhost:8080/rpc \
+            -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+            -d "[{\"jsonrpc\": \"2.0\", \"method\": \"create_record\", \"params\": {\"category_id\": $CATEGORY, \"amount\": 10}, \"id\": 1},
+                 {\"jsonrpc\": \"2.0\", \"method\": \"get_account\", \"params\": {\"account_id\": $ACCOUNT}, \"id\": 2}]" \
+            | tee /tmp/batch.json
+          test "$(json "[1]['result']['balance']" < /tmp/batch.json)" = "390.0"
+
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/category)" = "401"
+
+      - name: Check the observability stack
+        run: |
+          set -e
+          # give the SDK (export every 5 s) and Prometheus (scrape every 5 s) time
+          sleep 20
+          curl -fsS http://localhost:13133/ > /dev/null                      # collector health
+          curl -fsS "http://localhost:16686/api/services" | tee /tmp/jaeger.json
+          grep -q expense-service /tmp/jaeger.json
+          grep -q user-service /tmp/jaeger.json
+          curl -fsS "http://localhost:9090/api/v1/query?query=expense_records_created_total" \
+            | tee /tmp/prom.json
+          grep -q '"service_name":"expense-service"' /tmp/prom.json
+          # dashboard was provisioned automatically
+          curl -fsS "http://localhost:3000/api/dashboards/uid/expense-tracker" > /dev/null
+          # logs are JSON with trace_id
+          docker compose logs --no-log-prefix expense-service | grep '"trace_id"' | grep -v '"trace_id": "0"' | head -3
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs
+
+      - name: Stop containers
+        if: always()
+        run: docker compose down -v

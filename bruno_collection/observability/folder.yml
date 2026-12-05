@@ -1,0 +1,4 @@
+info:
+  name: "Observability (run after the others)"
+  type: folder
+  seq: 5
